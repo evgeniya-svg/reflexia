@@ -1,0 +1,306 @@
+﻿<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Сходинка успіху</title>
+
+<style>
+body {
+    margin: 0;
+    overflow: hidden;
+    background: #8fd8ff;
+    font-family: Arial, sans-serif;
+}
+
+.slide {
+    width: 100vw;
+    height: 100vh;
+    position: relative;
+    background: url("slide.png") center center / contain no-repeat;
+    background-color: #8fd8ff;
+}
+
+/* НЕВИДИМІ КНОПКИ СХОДИНОК */
+.step {
+    position: absolute;
+    cursor: pointer;
+    transition: transform 0.25s ease;
+    z-index: 20;
+}
+
+/* Для перевірки можна тимчасово додати:
+.step { background: rgba(255, 0, 0, 0.18); }
+*/
+
+.step:hover {
+    transform: translateX(14px);
+}
+
+/* ТОЧНО ПО КОЛЬОРОВИХ СХОДИНКАХ */
+.blue {
+    left: 37.1%;
+    top: 22.2%;
+    width: 36.8%;
+    height: 11.6%;
+}
+
+.green {
+    left: 33.6%;
+    top: 34.4%;
+    width: 42.6%;
+    height: 11.8%;
+}
+
+.yellow {
+    left: 29.7%;
+    top: 46.8%;
+    width: 48.9%;
+    height: 11.8%;
+}
+
+.orange {
+    left: 25.9%;
+    top: 59%;
+    width: 52.7%;
+    height: 11.8%;
+}
+
+.red {
+    left: 19.8%;
+    top: 71.2%;
+    width: 56.8%;
+    height: 11.8%;
+}
+
+/* ЛІЧИЛЬНИКИ — ЗАЛИШЕНІ ЯК У ПОПЕРЕДНЬОМУ КОДІ */
+.counter {
+    position: absolute;
+    left: 73.5%;
+
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+
+    background: white;
+    border: 4px solid #1263d8;
+    color: #1263d8;
+
+    font-size: 23px;
+    font-weight: bold;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    z-index: 35;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.22);
+}
+
+#count0 {
+    top: 25.6%;
+}
+
+#count1 {
+    top: 37.6%;
+}
+
+#count2 {
+    top: 49.6%;
+}
+
+#count3 {
+    top: 61.6%;
+}
+
+#count4 {
+    top: 73.6%;
+}
+
+/* КНОПКА СКИДАННЯ — ТЕПЕР ЧІТКО НА СИНІЙ КНОПЦІ */
+.reset {
+    position: absolute;
+
+    left: 80.6%;
+    top: 45.5%;
+
+    width: 8.4%;
+    height: 16.6%;
+
+    cursor: pointer;
+    z-index: 70;
+}
+
+.emoji {
+    position: absolute;
+    font-size: 66px;
+    pointer-events: none;
+    animation: fly 1s ease-out forwards;
+    z-index: 100;
+}
+
+@keyframes fly {
+    0% {
+        transform: translateY(0) scale(0.6);
+        opacity: 1;
+    }
+
+    100% {
+        transform: translateY(-170px) scale(1.5);
+        opacity: 0;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="slide">
+
+    <div class="step blue" onclick="vote(0, '😄', event)"></div>
+    <div class="step green" onclick="vote(1, '😊', event)"></div>
+    <div class="step yellow" onclick="vote(2, '🙂', event)"></div>
+    <div class="step orange" onclick="vote(3, '😐', event)"></div>
+    <div class="step red" onclick="vote(4, '☹️', event)"></div>
+
+    <div class="counter" id="count0">0</div>
+    <div class="counter" id="count1">0</div>
+    <div class="counter" id="count2">0</div>
+    <div class="counter" id="count3">0</div>
+    <div class="counter" id="count4">0</div>
+
+    <div class="reset" onclick="resetCounters(event)"></div>
+
+</div>
+
+<script>
+let counts = [0, 0, 0, 0, 0];
+
+const AudioContext = window.AudioContext || window.webkitAudioContext;
+const audioCtx = new AudioContext();
+
+let musicStarted = false;
+
+/* НАТИСКАННЯ НА СХОДИНКУ */
+function vote(index, emoji, event) {
+    event.stopPropagation();
+    audioCtx.resume();
+
+    counts[index]++;
+    document.getElementById("count" + index).textContent = counts[index];
+
+    playClick();
+    showEmoji(emoji, event.clientX, event.clientY);
+    startMusic();
+}
+
+/* СКИДАННЯ ЛІЧИЛЬНИКІВ */
+function resetCounters(event) {
+    event.stopPropagation();
+    audioCtx.resume();
+
+    counts = [0, 0, 0, 0, 0];
+
+    for (let i = 0; i < counts.length; i++) {
+        document.getElementById("count" + i).textContent = "0";
+    }
+
+    playResetSound();
+}
+
+/* ЗВУК КЛІКУ */
+function playClick() {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+
+    osc.type = "triangle";
+    osc.frequency.value = 900;
+
+    gain.gain.setValueAtTime(0.16, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.11);
+
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.11);
+}
+
+/* ЗВУК СКИДАННЯ */
+function playResetSound() {
+    const notes = [760, 560, 420];
+
+    notes.forEach((freq, i) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        osc.type = "square";
+        osc.frequency.value = freq;
+
+        gain.gain.setValueAtTime(0.07, audioCtx.currentTime + i * 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + i * 0.08 + 0.15);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        osc.start(audioCtx.currentTime + i * 0.08);
+        osc.stop(audioCtx.currentTime + i * 0.08 + 0.15);
+    });
+}
+
+/* ФОНОВА МУЗИКА */
+function startMusic() {
+    if (musicStarted) return;
+
+    musicStarted = true;
+
+    const melody = [
+        523, 659, 784, 1046,
+        880, 784, 659, 523,
+        587, 698, 880, 1174,
+        1046, 880, 784, 659
+    ];
+
+    let i = 0;
+
+    setInterval(() => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        osc.type = i % 3 === 0 ? "triangle" : "sine";
+        osc.frequency.value = melody[i % melody.length];
+
+        gain.gain.setValueAtTime(0.04, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.22);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.22);
+
+        i++;
+    }, 260);
+}
+
+/* СМАЙЛИК */
+function showEmoji(emoji, x, y) {
+    const el = document.createElement("div");
+
+    el.className = "emoji";
+    el.textContent = emoji;
+
+    el.style.left = x + "px";
+    el.style.top = y + "px";
+
+    document.body.appendChild(el);
+
+    setTimeout(() => {
+        el.remove();
+    }, 1000);
+}
+</script>
+
+</body>
+</html>
