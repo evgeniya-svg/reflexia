@@ -229,7 +229,7 @@ const AudioContextClass = window.AudioContext || window.webkitAudioContext;
 
 const audioCtx = new AudioContextClass();
 
-let musicStarted = false;
+let musicInterval = null;
 
 /* НАТИСКАННЯ */
 
@@ -346,27 +346,26 @@ function startMusic(){
 
     const melody = [
         523,659,784,1046,
-        880,784,659,523,
-        587,698,880,1174
+        880,784,659,523
     ];
 
     let i = 0;
 
-    setInterval(()=>{
+    musicInterval = setInterval(()=>{
 
         const osc = audioCtx.createOscillator();
 
         const gain = audioCtx.createGain();
 
-        osc.type = i % 2 === 0 ? "triangle" : "sine";
+        osc.type = "triangle";
 
         osc.frequency.value = melody[i % melody.length];
 
-        gain.gain.setValueAtTime(0.04, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.03, audioCtx.currentTime);
 
         gain.gain.exponentialRampToValueAtTime(
             0.001,
-            audioCtx.currentTime + 0.22
+            audioCtx.currentTime + 0.2
         );
 
         osc.connect(gain);
@@ -375,12 +374,11 @@ function startMusic(){
 
         osc.start();
 
-        osc.stop(audioCtx.currentTime + 0.22);
+        osc.stop(audioCtx.currentTime + 0.2);
 
         i++;
 
-    },260);
-
+    },250);
 }
 
 /* СМАЙЛИК */
@@ -399,11 +397,23 @@ function showEmoji(emoji, x, y){
 
     document.body.appendChild(el);
 
-    setTimeout(()=>{
-        el.remove();
-    },1000);
+   setTimeout(()=>{
+    el.remove();
+},1000);
+
 }
 
+document.addEventListener("visibilitychange", ()=>{
+
+    if(document.hidden){
+
+        clearInterval(musicInterval);
+
+        musicStarted = false;
+    }
+});
+
+</script>
 </script>
 
 </body>
