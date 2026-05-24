@@ -174,132 +174,236 @@ body {
 
 </div>
 
-<script>
-let counts = [0, 0, 0, 0, 0];
+<script type="module">
 
-const AudioContext = window.AudioContext || window.webkitAudioContext;
-const audioCtx = new AudioContext();
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+
+import {
+    getDatabase,
+    ref,
+    onValue,
+    set,
+    runTransaction
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+/* FIREBASE */
+
+const firebaseConfig = {
+    apiKey: "AIzaSyANexZcMB4xkjd81nKYoi3YawE5gkr30D8",
+    authDomain: "reflexia-8ffff.firebaseapp.com",
+    databaseURL: "https://reflexia-8ffff-default-rtdb.firebaseio.com",
+    projectId: "reflexia-8ffff",
+    storageBucket: "reflexia-8ffff.firebasestorage.app",
+    messagingSenderId: "31419123066",
+    appId: "1:31419123066:web:f76c28d038034f8f950b03",
+    measurementId: "G-LW49VLSCZG"
+};
+
+const app = initializeApp(firebaseConfig);
+
+const db = getDatabase(app);
+
+/* ЛІЧИЛЬНИКИ */
+
+const countersRef = ref(db, "counters");
+
+/* СЛУХАЄМО ЗМІНИ */
+
+onValue(countersRef, (snapshot) => {
+
+    const data = snapshot.val();
+
+    if(!data) return;
+
+    document.getElementById("count0").textContent = data.count0 || 0;
+    document.getElementById("count1").textContent = data.count1 || 0;
+    document.getElementById("count2").textContent = data.count2 || 0;
+    document.getElementById("count3").textContent = data.count3 || 0;
+    document.getElementById("count4").textContent = data.count4 || 0;
+
+});
+
+/* AUDIO */
+
+const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+
+const audioCtx = new AudioContextClass();
 
 let musicStarted = false;
 
-/* НАТИСКАННЯ НА СХОДИНКУ */
-function vote(index, emoji, event) {
+/* НАТИСКАННЯ */
+
+window.vote = function(index, emoji, event){
+
     event.stopPropagation();
+
     audioCtx.resume();
 
-    counts[index]++;
-    document.getElementById("count" + index).textContent = counts[index];
+    const countRef = ref(db, "counters/count" + index);
+
+    runTransaction(countRef, (currentValue) => {
+        return (currentValue || 0) + 1;
+    });
 
     playClick();
+
     showEmoji(emoji, event.clientX, event.clientY);
+
     startMusic();
 }
 
-/* СКИДАННЯ ЛІЧИЛЬНИКІВ */
-function resetCounters(event) {
+/* СКИДАННЯ */
+
+window.resetCounters = function(event){
+
     event.stopPropagation();
+
     audioCtx.resume();
 
-    counts = [0, 0, 0, 0, 0];
-
-    for (let i = 0; i < counts.length; i++) {
-        document.getElementById("count" + i).textContent = "0";
-    }
+    set(countersRef, {
+        count0: 0,
+        count1: 0,
+        count2: 0,
+        count3: 0,
+        count4: 0
+    });
 
     playResetSound();
 }
 
-/* ЗВУК КЛІКУ */
-function playClick() {
+/* КЛІК */
+
+function playClick(){
+
     const osc = audioCtx.createOscillator();
+
     const gain = audioCtx.createGain();
 
     osc.type = "triangle";
+
     osc.frequency.value = 900;
 
     gain.gain.setValueAtTime(0.16, audioCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.11);
+
+    gain.gain.exponentialRampToValueAtTime(
+        0.001,
+        audioCtx.currentTime + 0.11
+    );
 
     osc.connect(gain);
+
     gain.connect(audioCtx.destination);
 
     osc.start();
+
     osc.stop(audioCtx.currentTime + 0.11);
 }
 
-/* ЗВУК СКИДАННЯ */
-function playResetSound() {
-    const notes = [760, 560, 420];
+/* СКИДАННЯ */
 
-    notes.forEach((freq, i) => {
+function playResetSound(){
+
+    const notes = [760,560,420];
+
+    notes.forEach((freq,i)=>{
+
         const osc = audioCtx.createOscillator();
+
         const gain = audioCtx.createGain();
 
         osc.type = "square";
+
         osc.frequency.value = freq;
 
-        gain.gain.setValueAtTime(0.07, audioCtx.currentTime + i * 0.08);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + i * 0.08 + 0.15);
+        gain.gain.setValueAtTime(
+            0.07,
+            audioCtx.currentTime + i * 0.08
+        );
+
+        gain.gain.exponentialRampToValueAtTime(
+            0.001,
+            audioCtx.currentTime + i * 0.08 + 0.15
+        );
 
         osc.connect(gain);
+
         gain.connect(audioCtx.destination);
 
         osc.start(audioCtx.currentTime + i * 0.08);
+
         osc.stop(audioCtx.currentTime + i * 0.08 + 0.15);
+
     });
 }
 
-/* ФОНОВА МУЗИКА */
-function startMusic() {
-    if (musicStarted) return;
+/* МУЗИКА */
+
+function startMusic(){
+
+    if(musicStarted) return;
 
     musicStarted = true;
 
     const melody = [
-        523, 659, 784, 1046,
-        880, 784, 659, 523,
-        587, 698, 880, 1174,
-        1046, 880, 784, 659
+        523,659,784,1046,
+        880,784,659,523,
+        587,698,880,1174
     ];
 
     let i = 0;
 
-    setInterval(() => {
+    setInterval(()=>{
+
         const osc = audioCtx.createOscillator();
+
         const gain = audioCtx.createGain();
 
-        osc.type = i % 3 === 0 ? "triangle" : "sine";
+        osc.type = i % 2 === 0 ? "triangle" : "sine";
+
         osc.frequency.value = melody[i % melody.length];
 
         gain.gain.setValueAtTime(0.04, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.22);
+
+        gain.gain.exponentialRampToValueAtTime(
+            0.001,
+            audioCtx.currentTime + 0.22
+        );
 
         osc.connect(gain);
+
         gain.connect(audioCtx.destination);
 
         osc.start();
+
         osc.stop(audioCtx.currentTime + 0.22);
 
         i++;
-    }, 260);
+
+    },260);
+
 }
 
 /* СМАЙЛИК */
-function showEmoji(emoji, x, y) {
+
+function showEmoji(emoji, x, y){
+
     const el = document.createElement("div");
 
     el.className = "emoji";
+
     el.textContent = emoji;
 
     el.style.left = x + "px";
+
     el.style.top = y + "px";
 
     document.body.appendChild(el);
 
-    setTimeout(() => {
+    setTimeout(()=>{
         el.remove();
-    }, 1000);
+    },1000);
 }
+
 </script>
 
 </body>
